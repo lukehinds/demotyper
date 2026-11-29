@@ -239,10 +239,19 @@ struct SnippetEditor: View {
         HStack(alignment: .center, spacing: 14) {
             IconTile(symbol: snippet.symbol, color: snippet.accent, size: 48)
             VStack(alignment: .leading, spacing: 4) {
-                TextField("Untitled", text: $snippet.title)
+                // Wraps onto a second line instead of clipping long titles.
+                TextField("Untitled", text: $snippet.title, axis: .vertical)
                     .textFieldStyle(.plain)
                     .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .lineLimit(1...2)
                     .focused($titleFocused)
+                    .onChange(of: snippet.title) { _, title in
+                        // Titles are single-line: drop any pasted or typed line breaks.
+                        if title.contains(where: \.isNewline) {
+                            snippet.title = title.filter { !$0.isNewline }
+                        }
+                    }
+                    .onSubmit { titleFocused = false }
                 HStack(spacing: 12) {
                     stat("character.cursor.ibeam", "\(script.typedCharacterCount) characters")
                     if script.steps.count > 1 {
@@ -274,14 +283,16 @@ struct SnippetEditor: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Keyboard Shortcut").font(.headline)
                     if store.failedRegistrations.contains(snippet.id) {
-                        Label("Already used by another app — pick a different one",
+                        Label("In use by another app. Pick a different one.",
                               systemImage: "exclamationmark.triangle.fill")
                             .font(.caption).foregroundStyle(.orange)
+                            .lineLimit(1)
                     } else {
                         Text(snippet.shortcut == nil
-                             ? "Assign a shortcut to type this snippet from any app."
-                             : "Press it in any app to start typing. Press while typing to stop.")
+                             ? "Type this snippet from any app."
+                             : "Works in any app. Press again to stop.")
                             .font(.caption).foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
                 }
                 Spacer()
